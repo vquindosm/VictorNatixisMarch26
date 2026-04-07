@@ -1,0 +1,266 @@
+<!--
+  @description       : 
+  @author            : VQM - Cloud Coachers
+  @group             : 
+  @last modified on  : 03-30-2026
+  @last modified by  : VQM - Cloud Coachers
+-->
+<template>
+    <div class="slds-page-header">
+        <h1 class="slds-page-header__title">Product Catalog</h1>
+    </div>
+
+        <!-- Filters Section -->
+    <div class="slds-box slds-m-around_medium">
+        <div class="slds-grid slds-wrap slds-gap_medium">
+            
+            <!-- Search Bar -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                <div class="slds-form-element">
+                    <label class="slds-form-element__label" for="searchInput">Search Products</label>
+                    <div class="slds-form-element__control">
+                        <input 
+                            id="searchInput"
+                            type="text" 
+                            class="slds-input"
+                            placeholder="Search by name..."
+                            value={searchTerm}
+                            onchange={handleSearchChange}
+                            disabled={isLoading}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                <div class="slds-form-element">
+                    <label class="slds-form-element__label" for="categorySelect">Category</label>
+                    <div class="slds-form-element__control">
+                        <select 
+                            id="categorySelect"
+                            class="slds-select"
+                            value={selectedCategory}
+                            onchange={handleCategoryChange}
+                            disabled={isLoading}
+                        >
+                            <option value="">-- All Categories --</option>
+                            <template for:each={categories} for:item="category">
+                                <option key={category} value={category}>{category}</option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Brand Filter -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                <div class="slds-form-element">
+                    <label class="slds-form-element__label" for="brandSelect">Brand</label>
+                    <div class="slds-form-element__control">
+                        <select 
+                            id="brandSelect"
+                            class="slds-select"
+                            value={selectedBrand}
+                            onchange={handleBrandChange}
+                            disabled={isLoading}
+                        >
+                            <option value="">-- All Brands --</option>
+                            <template for:each={brands} for:item="brand">
+                                <option key={brand} value={brand}>{brand}</option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pricebook Filter -->
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                <div class="slds-form-element">
+                    <label class="slds-form-element__label" for="pricebookSelect">Price Book</label>
+                    <div class="slds-form-element__control">
+                        <select 
+                            id="pricebookSelect"
+                            class="slds-select"
+                            value={selectedPricebook}
+                            onchange={handlePricebookChange}
+                            disabled={isLoading}
+                        >
+                            <template for:each={pricebooks} for:item="pricebook">
+                                <option key={pricebook.id} value={pricebook.id}>{pricebook.name}</option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="slds-grid slds-wrap slds-gap_medium slds-m-top_medium">
+            <button 
+                class="slds-button slds-button_brand"
+                onclick={handleRefresh}
+                disabled={isLoading}
+                title="Sync data from DummyJSON API to Salesforce"
+            >
+                <lightning-icon 
+                    icon-name="utility:refresh"
+                    size="small"
+                    class="slds-m-right_x-small"
+                ></lightning-icon>
+                {isLoading ? 'Syncing...' : 'Sync to Salesforce'}
+            </button>
+            
+            <button 
+                class="slds-button slds-button_neutral"
+                onclick={handleReload}
+                disabled={isLoading}
+                title="Clear filters and reload"
+            >
+                <lightning-icon 
+                    icon-name="utility:reload"
+                    size="small"
+                    class="slds-m-right_x-small"
+                ></lightning-icon>
+                Clear Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <template if:true={isLoading}>
+        <div class="slds-box slds-m-around_medium slds-text_align_center slds-theme_alert-texture">
+            <lightning-spinner alternative-text="Loading products..." size="large"></lightning-spinner>
+            <p class="slds-m-top_medium">
+                <lightning-icon icon-name="utility:search" size="small"></lightning-icon>
+                Searching products...
+            </p>
+        </div>
+    </template>
+
+    <!-- Search Mode Indicator -->
+    <template if:false={isLoading}>
+        <template if:true={products.length}>
+            <div class="slds-box slds-m-around_medium">
+                <span class="slds-badge {searchMode === 'api' ? 'slds-badge_inverse' : 'slds-badge_success'}">
+                    {searchMode === 'api' ? '🌐 Live Results from DummyJSON' : '💾 Results from Salesforce'}
+                </span>
+            </div>
+        </template>
+    </template>
+
+    <!-- Stock Summary -->
+    <div class="slds-box slds-m-around_medium slds-theme_info">
+        <div class="slds-grid slds-wrap">
+            <div class="slds-col slds-size_1-of-2">
+                <h2 class="slds-text_heading_medium">
+                    Total Products: <span class="slds-text_bold">{productCount}</span>
+                </h2>
+            </div>
+            <div class="slds-col slds-size_1-of-2">
+                <h2 class="slds-text_heading_medium">
+                    Total Value: <span class="slds-text_bold">${totalValue}</span>
+                </h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sync Status Message -->
+    <template if:true={syncMessage}>
+        <div class="slds-box slds-m-around_medium slds-theme_success">
+            <div class="slds-notify__content">
+                <h2 class="slds-text_bold">Sync Complete</h2>
+                <p>{syncMessage}</p>
+            </div>
+        </div>
+    </template>
+
+    <!-- Error Messages -->
+    <template if:true={errorMessage}>
+        <div class="slds-box slds-m-around_medium slds-theme_error">
+            <div class="slds-notify__content">
+                <h2 class="slds-text_bold">Error</h2>
+                <p>{errorMessage}</p>
+            </div>
+        </div>
+    </template>
+
+    <!-- Products Grid -->
+    <template if:false={isLoading}>
+        <div class="slds-m-around_medium">
+            <template if:true={products.length}>
+                <div class="slds-grid slds-wrap slds-gap_medium">
+                    <template for:each={products} for:item="product">
+                        <div key={product.id} class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2 slds-large-size_1-of-4">
+                            <div class="slds-box product-card">
+                                <!-- Product Image -->
+                                <div class="product-image-container">
+                                    <img 
+                                        src={product.thumbnail} 
+                                        alt={product.name}
+                                        class="product-image"
+                                        onerror={handleImageError}
+                                    />
+                                </div>
+
+                                <!-- Product Info -->
+                                <div class="slds-p-around_medium">
+                                    <h3 class="slds-text_heading_small slds-m-bottom_small">{product.name}</h3>
+                                    
+                                    <div class="slds-m-bottom_small">
+                                        <p class="slds-text_body_small slds-text_color_weak">{product.category}</p>
+                                        <p class="slds-text_body_small">{product.brand}</p>
+                                    </div>
+
+                                    <!-- Rating -->
+                                    <template if:true={product.rating}>
+                                        <div class="slds-m-bottom_small product-rating">
+                                            <span class="rating-star filled">★</span>
+                                            <span class="rating-text">({product.rating}/5)</span>
+                                        </div>
+                                    </template>
+
+                                    <!-- Price -->
+                                    <div class="slds-m-bottom_small">
+                                        <p class="slds-text_body_small slds-text_color_weak">Unit Price</p>
+                                        <p class="slds-text_heading_small">{product.currency} {product.price}</p>
+                                    </div>
+
+                                    <!-- Discount Badge -->
+                                    <template if:true={product.discount}>
+                                        <div class="slds-m-bottom_small">
+                                            <span class="slds-badge slds-badge_inverse">{product.discount}% OFF</span>
+                                        </div>
+                                    </template>
+
+                                    <!-- Description -->
+                                    <p class="slds-text_body_small slds-m-bottom_medium description-text">{product.description}</p>
+
+                                    <!-- External ID -->
+                                    <p class="slds-text_body_small slds-text_color_weak">ID: {product.externalId}</p>
+
+                                    <!-- View Details Button -->
+                                    <div class="slds-m-top_medium">
+                                        <button 
+                                            class="slds-button slds-button_brand slds-button_block"
+                                            onclick={navigateToProduct}
+                                            data-product-id={product.id}
+                                        >
+                                            View Details
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <template if:false={products.length}>
+                <div class="slds-box slds-text_align_center slds-text_color_weak">
+                    <lightning-icon icon-name="utility-search" size="large"></lightning-icon>
+                    <p class="slds-m-top_medium">No products found. Try selecting a category or searching for a product.</p>
+                </div>
+            </template>
+        </div>
+    </template>
